@@ -49,3 +49,7 @@ uv run --frozen python src/label.py FILES --out DIR   # JSON, an HTML viewer per
 `src/test_flight.py` runs without any data; `src/test_mit.py` needs AuraFlight.
 
 Letters (E, G, F, U) rank each maneuver against others in the same run. They are not instructor grades.
+
+## License
+
+The code is under the [MIT License](LICENSE), the same license as the challenge's [starter code](https://github.com/Maneuver-Identification). It does not cover the logos or any of the datasets, which keep their own terms.
