@@ -37,7 +37,7 @@ def main():
     print("   ", {k: f"recall {r[k]['recall']:.2f} precision {r[k]['precision']:.2f}" for k in SHARED})
 
     new = pd.concat([fake[k] for k in NEW])
-    before, after, taken = np.empty(len(y), object), np.empty(len(y), object), []
+    before, after = np.empty(len(y), object), np.empty(len(y), object)
     for train, test in GroupKFold(5).split(real, groups=pilots):
         before[test] = model().fit(real.iloc[train], y[train]).predict(real.iloc[test])
         both = model().fit(pd.concat([real.iloc[train], new]), np.r_[y[train], np.repeat(NEW, 300)])
