@@ -1,6 +1,7 @@
 """Self-contained HTML viewer for auto-labelled flights: 3D path, time charts, maneuver list."""
 import json
 import sys
+from html import escape
 
 import numpy as np
 import pandas as pd
@@ -46,7 +47,7 @@ function proj(p) {{
   const x = p[0] - cen[0], y = p[1] - cen[1], z = p[2] - cen[2];
   const cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
   const a = x * cy + y * sy, b = (-x * sy + y * cy) * ct - z * st;
-  return [c3.width / 2 + a * scale, c3.height / 2 - b * scale];
+  return [c3.clientWidth / 2 + a * scale, c3.clientHeight / 2 - b * scale];
 }}
 function wing(i) {{
   const s = Math.PI / 180, ps = D.hd[i] * s, th = D.pi[i] * s, ph = D.ro[i] * s;
@@ -190,7 +191,7 @@ D.labels.forEach((l, i) => {{
   html += "<br>confidence " + (l.confidence == null ? "-" : l.confidence.toFixed(2));
   if (l.score) {{
     if (l.score.letter) html += " &nbsp; letter " + esc(l.score.letter);
-    if (l.score.distance != null) html += " &nbsp; distance " + l.score.distance.toFixed(1) + " m";
+    if (l.score.distance != null) html += " &nbsp; distance " + l.score.distance.toFixed(1);
     for (const k in l.score.notes || {{}}) html += "<br>" + esc(k) + ": " + l.score.notes[k];
   }}
   for (const s of l.sub_labels || []) html += "<div class=sub>" + esc(s.label) + " " + s.start.toFixed(1) + "s - " + s.stop.toFixed(1) + "s</div>";
@@ -216,7 +217,7 @@ def write_viewer(f, labels, path, title=""):
         "x": np.round(f.xEast.to_numpy(), 1).tolist(),
         "y": np.round(f.yNorth.to_numpy(), 1).tolist(),
         "z": np.round(f.zUp.to_numpy(), 1).tolist(),
-        "sp": np.round(np.hypot(f.vx, f.vy, f.vz), 1).tolist(),
+        "sp": np.round(np.sqrt(f.vx**2 + f.vy**2 + f.vz**2), 1).tolist(),
         "pi": np.round(f.pitch.to_numpy(), 1).tolist(),
         "ro": np.round(f.roll.to_numpy(), 1).tolist(),
         "hd": np.round(f.heading.to_numpy(), 1).tolist(),
@@ -227,7 +228,7 @@ def write_viewer(f, labels, path, title=""):
         l.setdefault("score", None)
         l.setdefault("confidence", None)
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    page = PAGE.format(title=title or "Flight", data=blob)
+    page = PAGE.format(title=escape(title or "Flight"), data=blob)
     with open(path, "w") as out:
         out.write(page)
 
@@ -235,7 +236,7 @@ def write_viewer(f, labels, path, title=""):
 def main():
     f = pd.read_csv(sys.argv[1])
     with open(sys.argv[2]) as fh:
-        labels = json.load(fh)
+        labels = json.load(fh)["maneuvers"]
     write_viewer(f, labels, sys.argv[3], title=sys.argv[1])
 
 
