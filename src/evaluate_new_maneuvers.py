@@ -20,7 +20,7 @@ def main():
     shape = np.array([profile(f) for f in clean])
     rules = np.array([grade(f, k)["deviation"] for f, k in zip(clean, kinds)])
     rng = np.random.default_rng(0)
-    made, one, both = np.empty(len(kinds)), np.zeros(len(kinds)), np.empty(len(kinds))
+    made, both = np.empty(len(kinds)), np.empty(len(kinds))
     singles = []
     for k in SHARED:
         i = np.flatnonzero(kinds == k)

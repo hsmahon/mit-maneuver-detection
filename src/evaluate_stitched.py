@@ -18,7 +18,7 @@ PER_FLIGHT, TRAIN_FLIGHTS = 8, 200
 
 def load():
     clips, fillers, dropped = [], [], 0
-    for path, maneuver, pilot, grade in porto_files():
+    for path, maneuver, pilot, _ in porto_files():
         if maneuver in EXCLUDED:
             continue
         f = load_porto(path)

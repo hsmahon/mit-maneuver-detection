@@ -8,7 +8,7 @@ import warnings
 import numpy as np
 
 from grade import TOLERANCE, measure
-from grader import nearest, profile, rank, warp
+from grader import nearest, profile, warp
 from stitch import active
 from synth import NEW, SHARED, generate
 

@@ -7,6 +7,7 @@ import argparse
 import json
 import pickle
 import warnings
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,10 @@ from viewer import write_viewer
 
 TITLES = {"SteepCurve": "Steep Turn", "CanopyRoll": "Barrel Roll", "Roll": "Aileron Roll", "HalfCubanEight": "Half Cuban Eight",
           "CubanEight": "Cuban Eight", "LazyEight": "Lazy Eight"}
+
+
+def stem(name):
+    return name.removesuffix(".tsv").removesuffix(".csv")
 
 
 def segments(f, detector):
@@ -65,7 +70,9 @@ def main():
     ask.add_argument("files", nargs="+", type=Path)
     ask.add_argument("--out", type=Path, default=Path("data/labels"))
     ask.add_argument("--no-viewer", action="store_true")
-    ask = ask.parse_args()
+    parser, ask = ask, ask.parse_args()
+    if shared := [n for n, count in Counter(stem(p.name) for p in ask.files).items() if count > 1]:
+        parser.error(f"these files would overwrite each other's results, rename them or label them separately: {', '.join(shared)}")
     ask.out.mkdir(parents=True, exist_ok=True)
     detector, scorer, done, failed = pickle.loads(MODEL.read_bytes()), Scorer(), [], []
     groups = pickle.loads(GROUPS.read_bytes())
@@ -82,16 +89,16 @@ def main():
             m["score"]["letter"] = "EGFU"[np.searchsorted(scorer.limits[m["kind"]], m["score"]["distance"])]
     rows = []
     for flight, r in done:
-        stem = r["file"].removesuffix(".tsv").removesuffix(".csv")
+        name = stem(r["file"])
         for m in r["maneuvers"]:
             m.pop("kind")
             s = m["score"] or {}
             rows.append({"file": r["file"], **{k: m[k] for k in ("label", "start", "stop", "confidence")},
                          "distance": s.get("distance"), "letter": s.get("letter"),
                          **{k: m[k] for k in ("challenge_label", "group", "unfamiliar")}})
-        (ask.out / f"{stem}.json").write_text(json.dumps(r, indent=1))
+        (ask.out / f"{name}.json").write_text(json.dumps(r, indent=1))
         if flight is not None and not ask.no_viewer:
-            write_viewer(flight, r["maneuvers"], ask.out / f"{stem}.html", title=stem)
+            write_viewer(flight, r["maneuvers"], ask.out / f"{name}.html", title=name)
     pd.DataFrame(rows, columns=["file", "label", "start", "stop", "confidence", "distance", "letter", "challenge_label", "group", "unfamiliar"]).to_csv(ask.out / "summary.csv", index=False)
     pd.DataFrame(failed, columns=["file", "error"]).to_csv(ask.out / "failed.csv", index=False)
     print(f"{len(done)} flights, {len(rows)} maneuvers, {len(failed)} files failed; see {ask.out}/summary.csv")
