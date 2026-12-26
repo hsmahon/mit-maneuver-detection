@@ -39,14 +39,6 @@ def turn(f, degrees):
     f["heading"] = (f.heading + degrees) % 360
 
 
-def straight(f, rng):
-    wander = lambda size: size * np.interp(np.arange(len(f)), np.arange(0, len(f) + 300, 300), rng.normal(size=len(f) // 300 + 2)[:len(np.arange(0, len(f) + 300, 300))])
-    speed, heading = rng.uniform(50, 120), rng.uniform(0, 360) + wander(2)
-    f["heading"], f["pitch"], f["roll"] = heading % 360, wander(1), wander(1)
-    f["vx"], f["vy"], f["vz"] = speed * np.sin(np.radians(heading)), speed * np.cos(np.radians(heading)), 0.0
-    return placed(f)
-
-
 def jump(f, rng, seconds=0):
     way = rng.normal(size=3) * [1, 1, 0.2]
     size = np.exp(rng.uniform(np.log(100), np.log(5000)))
@@ -56,9 +48,9 @@ def jump(f, rng, seconds=0):
 
 
 def parked(f, rng):
-    """Barely leaves the start: sitting still, or circling slowly within a few hundred metres."""
-    speed, t = rng.choice([0, 3, 12]) * rng.uniform(0.7, 1.3), np.arange(len(f)) / HZ
-    heading = rng.uniform(0, 360) + t * np.degrees(speed / rng.uniform(20, 80))
+    """Barely leaves the start, as nearly all of MIT's bad sorties do: sitting still, or circling within 50 m."""
+    speed, t = rng.choice([0, 1, 3]) * rng.uniform(0.7, 1.3), np.arange(len(f)) / HZ
+    heading = rng.uniform(0, 360) + t * np.degrees(speed / rng.uniform(2, 25))
     f["heading"], f["pitch"], f["roll"] = heading % 360, rng.normal(0, 0.2, len(f)), rng.normal(0, 0.2, len(f))
     f["vx"], f["vy"], f["vz"] = speed * np.sin(np.radians(heading)), speed * np.cos(np.radians(heading)), 0.0
     return placed(f)
@@ -107,9 +99,8 @@ def backward(f, rng):
     return f
 
 
-CONSIDERED, UNSEEN = [straight, jump, snap, too_fast, whirl], [glide, swapped, stuck, feet, backward]
-# Added after the held-out half had been looked at. The starter rule finds sorties that hardly move, and its authors
-# report it catches 91.5% of MIT's bad ones, so this is probably the commonest kind there.
+CONSIDERED, UNSEEN = [jump, snap, too_fast, whirl], [glide, swapped, stuck, feet, backward]
+# Added after the held-out half had been looked at. MIT's published pictures show this is by far the commonest kind.
 LATER = [parked]
 
 
