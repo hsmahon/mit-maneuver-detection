@@ -55,6 +55,15 @@ def jump(f, rng, seconds=0):
     return f
 
 
+def parked(f, rng):
+    """Barely leaves the start: sitting still, or circling slowly within a few hundred metres."""
+    speed, t = rng.choice([0, 3, 12]) * rng.uniform(0.7, 1.3), np.arange(len(f)) / HZ
+    heading = rng.uniform(0, 360) + t * np.degrees(speed / rng.uniform(20, 80))
+    f["heading"], f["pitch"], f["roll"] = heading % 360, rng.normal(0, 0.2, len(f)), rng.normal(0, 0.2, len(f))
+    f["vx"], f["vy"], f["vz"] = speed * np.sin(np.radians(heading)), speed * np.cos(np.radians(heading)), 0.0
+    return placed(f)
+
+
 def snap(f, rng):
     done = np.clip((np.arange(len(f)) - spot(f, rng)) / (rng.uniform(0.2, 1) * HZ), 0, 1)
     turn(f, done * rng.choice([-1, 1]) * rng.uniform(60, 180))
@@ -99,6 +108,9 @@ def backward(f, rng):
 
 
 CONSIDERED, UNSEEN = [straight, jump, snap, too_fast, whirl], [glide, swapped, stuck, feet, backward]
+# Added after the held-out half had been looked at. The starter rule finds sorties that hardly move, and its authors
+# report it catches 91.5% of MIT's bad ones, so this is probably the commonest kind there.
+LATER = [parked]
 
 
 def flights(side, rng):
@@ -139,7 +151,7 @@ def main():
         rows = [k for k in kept if k[0] == s]
         print(f"  {s:20s}{len(rows):4d}      {np.mean([not k[2] for k in rows]):6.1%} {np.mean([not k[3] for k in rows]):6.1%}   wrongly bad for", dict(Counter(r for k in rows for r in k[2])))
     print("damaged copies caught")
-    for title, kinds in (("considered", CONSIDERED), *((("not considered", UNSEEN),) if final else ())):
+    for title, kinds in (("considered", CONSIDERED), *((("not considered", UNSEEN),) if final else ()), ("added later", LATER)):
         caught, scores = [], []
         for kind in kinds:
             rows = [(*look(g := kind(f.copy(), rng)), starter(g)) for _, f in good]

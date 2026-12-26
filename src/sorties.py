@@ -19,7 +19,7 @@ G = 9.81
 # The T-6 is limited to about 160 m/s and 7 g; the room above that is for logging noise.
 LIMITS = {"speed (m/s)": 200, "acceleration (g)": 10, "force not from the wings (g)": 5, "rotation (deg/s)": 300,
           "flying sideways (% of time)": 35, "position off from velocity (m)": 100, "breaks in the path": 0.5}
-LEAST = {"turning (% of time)": 5, "flight (s)": 100}  # MIT dropped sessions under about 200 s
+LEAST = {"turning (% of time)": 5, "flight (s)": 100}  # MIT dropped sessions under about 200 s; a T-6 cannot fly level below 30 m/s
 
 
 def smooth(x):
@@ -29,7 +29,7 @@ def smooth(x):
 def evidence(f):
     """What each check measures, from a flight in the MIT schema at any rate."""
     parts, removed = pieces(f)
-    out = {"breaks in the path": removed["teleports"] + removed["time gaps"], "flight (s)": sum(len(p) for p in parts) / HZ}
+    out = {"breaks in the path": removed["teleports"] + removed["time gaps"], "flight (s)": sum((np.linalg.norm(p[["vx", "vy", "vz"]], axis=1) > 30).sum() for p in parts) / HZ}
     grid = np.arange(f.time.iloc[0], f.time.iloc[-1], 1 / HZ)
     at = lambda c, x: np.interp(grid, f.time, x[c])
     v, p = (np.column_stack([at(c, f) for c in names]) for names in (["vx", "vy", "vz"], ["xEast", "yNorth", "zUp"]))

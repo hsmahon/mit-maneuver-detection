@@ -43,11 +43,24 @@ uv run --frozen python src/family_tree.py family_tree.svg
 
 | [Challenge task](https://maneuver-id.mit.edu/challenges/) | Status |
 | --- | --- |
-| 1. Sort good from bad data | **Not built.** We only cut out stops, freezes and jumps. |
+| 1. Sort good from bad data | First version, not yet run on MIT's data. See below. |
 | 2. Find and name maneuvers | Can report 12 of the 18 listed. Never reports Take-off, Straight-in Pattern, G-Awareness Exercise, Slow Flight, ELP or Vertical-S. |
 | 3. Grade U, F, G or E | Relative ranks only. MIT defines U as unsafe; ours means far from the published procedure. |
 
 Two cautions on the 88% above. The spin and stall examples are ones our own rules had already found, so they are easier than average. And centres built only from synthetic flights got 82% of six real maneuvers right, but just 34% of Barrel Rolls, so names that rest on synthetic flights alone (Loop, Cloverleaf, Lazy Eight) are unproven.
+
+### Sorting good from bad
+
+`src/sorties.py` checks each sortie against fixed physical limits: jumps, straight lines, impossible speed, g, rotation or sideways force, and too little time at flying speed. Nothing is trained, and every "bad" comes with its reason.
+
+We tested it on real flights and copies we damaged ourselves. On flights and pilots not used to choose the limits, it kept 96% of 138 good flights (91% of the NGAFID ones). It caught all of the straight lines, jumps, spinning and barely moving sorties, but only 76% of the overspeeds, 73% of the sudden direction changes and 67% of the stuck attitude sensors.
+
+This is our own idea of bad data. MIT's sorties were sorted by eye, so expect different numbers there. The 2022 paper reports about 98% on MIT's data.
+
+```sh
+uv run --frozen python src/evaluate_sorties.py --final
+uv run --frozen python src/sorties.py data/mit/Sorted_v2/*/*.tsv --out data/sorted.csv
+```
 
 ## Data
 
