@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> We are still awaiting the MIT Maneuver ID data. Everything here was built and tested on other public recordings and synthetic maneuvers, so no result below is a result on MIT's data.
+> We are still awaiting the MIT Maneuver ID data. Everything here was built on other public recordings and synthetic maneuvers. The only results on MIT's data are the good/bad ones from its published pictures.
 
 # MIT Maneuver Detection
 
@@ -43,11 +43,33 @@ uv run --frozen python src/family_tree.py family_tree.svg
 
 | [Challenge task](https://maneuver-id.mit.edu/challenges/) | Status |
 | --- | --- |
-| 1. Sort good from bad data | **Not built.** We only cut out stops, freezes and jumps. |
+| 1. Sort good from bad data | First version. One of its checks is tested on MIT's labels, through pictures. See below. |
 | 2. Find and name maneuvers | Can report 12 of the 18 listed. Never reports Take-off, Straight-in Pattern, G-Awareness Exercise, Slow Flight, ELP or Vertical-S. |
 | 3. Grade U, F, G or E | Relative ranks only. MIT defines U as unsafe; ours means far from the published procedure. |
 
 Two cautions on the 88% above. The spin and stall examples are ones our own rules had already found, so they are easier than average. And centres built only from synthetic flights got 82% of six real maneuvers right, but just 34% of Barrel Rolls, so names that rest on synthetic flights alone (Loop, Cloverleaf, Lazy Eight) are unproven.
+
+### Sorting good from bad
+
+`src/sorties.py` checks each sortie against fixed limits: distance covered, jumps, and impossible speed, g, rotation or sideways force. Nothing is trained, and every "bad" comes with its reason.
+
+**Against MIT's own labels.** The challenge's [starter code](https://github.com/Maneuver-Identification/danzhao_maneuverID_tasks) includes 2,746 overhead path pictures already sorted into good and bad. They show that nearly all of MIT's bad sorties barely move, staying within about 50 m. One rule, "bad if it covers less than 60 m", gives on held-out sessions:
+
+| | Held-out result |
+| --- | --- |
+| Bad caught | 93 of 113 (82%) |
+| Good kept | 1,072 of 1,075 (99.7%) |
+| Balanced accuracy | 91% |
+
+MIT describes straight lines as bad, but none of the 74 long, nearly straight paths in these pictures is labelled bad, so we only note them. The pictures do not show speed or attitude, so our other checks are still untested on MIT's data. The 2022 paper reports about 98% using the full data. We also found exact copies of the same picture under different session numbers, which a random split would put on both sides.
+
+**Against damage we made ourselves.** On held-out real flights it kept 98% of 138 good ones. It caught every jump and spinning attitude, but only 76% of overspeeds, 72% of sudden direction changes and 49% of stuck attitude sensors.
+
+```sh
+uv run --frozen python src/evaluate_pictures.py          # about 20 minutes; the file says what it needs
+uv run --frozen python src/evaluate_sorties.py --final
+uv run --frozen python src/sorties.py data/mit/Sorted_v2/*/*.tsv --out data/sorted.csv
+```
 
 ## Data
 

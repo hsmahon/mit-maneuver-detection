@@ -1,4 +1,6 @@
 """Read raw sortie files, repair conventions, and cut out sections that are not real flight."""
+import csv
+
 import numpy as np
 import pandas as pd
 
@@ -10,7 +12,10 @@ SHORTEST = 20
 
 
 def read(path):
-    raw = pd.read_csv(path, sep=None, engine="python")
+    try:
+        raw = pd.read_csv(path, sep=None, engine="python")
+    except csv.Error as e:
+        raise ValueError(f"{path}: {e}") from None
     keys = {c: str(c).split("(")[0].strip().lower() for c in raw}
     out = {}
     for name, options in NAMES.items():

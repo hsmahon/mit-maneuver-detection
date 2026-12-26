@@ -7,5 +7,6 @@
 - This laptop has 8 GB. Run training as `systemd-run --user --scope -q -p MemoryMax=4500M -p MemorySwapMax=2G uv run ...`, one at a time, or the desktop gets killed.
 - Changing `src/detect.py` classes needs a refit with `--fit`; rules in `finish`, `circles` and `combine` do not.
 - No hand labelling. Decision models are optional voters and do not set times or grades. 3D plots are for people, not model input.
+- Good/bad sorties (task 1): `src/sorties.py FILES --out CSV`, checked by `src/evaluate_sorties.py` (`--final` for the held-out half). Choose limits on the half without `--final` only. `src/evaluate_pictures.py` (20 min) checks the distance limit against MIT's published pictures in `data/mit/starter`; its held-out half has been used, so do not tune on it.
 - AuraFlight: even-numbered runs are the held-out check for the detector; do not tune on them.
 - MIT data goes in `data/mit/` and must never be committed. Letters are relative ranks, not instructor grades.
