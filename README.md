@@ -20,9 +20,34 @@ Finds, names and grades flight maneuvers in trajectory data, for the [MIT Maneuv
 
 ## The groups
 
-In the graph above, each dot is one maneuver, placed by t-SNE near others flown in a similar way. Its color is its group: one of the 18 maneuvers in MIT's catalog, or None. Dots with a black outline come from AuraFlight or NGAFID flights. Four maneuvers have no examples yet, and our data cannot tell MIT's two stalls apart, so they share a group.
+In the graph above, each dot is one maneuver, placed by t-SNE near others flown in a similar way. Only maneuvers in MIT's catalog are drawn: 1,388 of our 2,318 examples. Its color is the group we put it in, and the 61 grey dots are catalog maneuvers wrongly put in None. Dots with a black outline come from AuraFlight or NGAFID flights. Four of MIT's 18 maneuvers have no examples yet, and our data cannot tell MIT's two stalls apart, so they share a group.
+
+The groups still include None, for flying that is not in the catalog. The graph leaves that flying out, so it does not show the times it was mistaken for a catalog maneuver.
 
 Groups use nearest-centre assignment, as in K-means, but each centre is held at the average of that maneuver's examples. Letting K-means move the centres did worse: 78% of real examples landed in the right group, against 88% with the centres held (unseen pilots and flights).
+
+### How the maneuvers relate
+
+<p align="center">
+  <img src="assets/family_tree.svg" alt="Family tree of 13 maneuver groups, with a typical flight path of each" width="100%">
+</p>
+
+The tree joins maneuvers that are flown alike, using the average of each one's examples. Each ribbon is the most typical flight we have. Loop, Chandelle, Lazy Eight and Cloverleaf are drawn from synthetic flights, so MIT's data may change where they sit. The percentages cover chance in who flew, not the choice of method: another common way of joining (complete linkage) keeps only 6 of the 12 joins.
+
+```sh
+uv run --frozen python src/cluster_page.py clusters.html
+uv run --frozen python src/family_tree.py family_tree.svg
+```
+
+## Where this stands against the challenge
+
+| [Challenge task](https://maneuver-id.mit.edu/challenges/) | Status |
+| --- | --- |
+| 1. Sort good from bad data | **Not built.** We only cut out stops, freezes and jumps. |
+| 2. Find and name maneuvers | Can report 12 of the 18 listed. Never reports Take-off, Straight-in Pattern, G-Awareness Exercise, Slow Flight, ELP or Vertical-S. |
+| 3. Grade U, F, G or E | Relative ranks only. MIT defines U as unsafe; ours means far from the published procedure. |
+
+Two cautions on the 88% above. The spin and stall examples are ones our own rules had already found, so they are easier than average. And centres built only from synthetic flights got 82% of six real maneuvers right, but just 34% of Barrel Rolls, so names that rest on synthetic flights alone (Loop, Cloverleaf, Lazy Eight) are unproven.
 
 ## Data
 
