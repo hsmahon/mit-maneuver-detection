@@ -30,6 +30,8 @@ def evidence(f):
     """What each check measures, from a flight in the MIT schema at any rate."""
     parts, removed = pieces(f)
     out = {"breaks in the path": removed["teleports"] + removed["time gaps"], "flight (s)": sum((np.linalg.norm(p[["vx", "vy", "vz"]], axis=1) > 30).sum() for p in parts) / HZ}
+    if removed["time gaps"]:  # already bad, and nothing can be measured across a gap
+        return out
     grid = np.arange(f.time.iloc[0], f.time.iloc[-1], 1 / HZ)
     at = lambda c, x: np.interp(grid, f.time, x[c])
     v, p = (np.column_stack([at(c, f) for c in names]) for names in (["vx", "vy", "vz"], ["xEast", "yNorth", "zUp"]))
@@ -68,6 +70,8 @@ def sort(path):
         if len(f) < 2:
             raise ValueError("no usable rows")
         found = evidence(f)
+    except OSError as e:
+        return {"file": path.name, "folder": path.parent.name, "verdict": "not read", "reasons": str(e)}
     except (ValueError, pd.errors.ParserError) as e:
         return {"file": path.name, "folder": path.parent.name, "verdict": "bad", "suspicion": np.inf, "reasons": f"unreadable: {e}"}
     worst, reasons = judge(found)
@@ -84,6 +88,7 @@ def main():
     d = pd.DataFrame([sort(p) for p in ask.files])
     d.to_csv(ask.out, index=False)
     print(d.verdict.value_counts().to_string(), "\nsee", ask.out)
+    d = d[d.verdict != "not read"]
     truth = d.folder.str.lower().str.extract("(good|bad)")[0]
     if truth.nunique() == 2:
         d, truth = d[truth.notna()], truth.dropna()

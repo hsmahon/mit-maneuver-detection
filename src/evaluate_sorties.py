@@ -119,7 +119,7 @@ def flights(side, rng):
     for path in sorted(ROOT.glob("[0-9]*.csv")):
         if int(path.stem) % 2 == side:
             f, made = load_gats(path), 0
-            while made < 3:
+            for _ in range(200):
                 n = int(rng.uniform(300, 900) * HZ)
                 a = rng.integers(max(len(f) - n, 1))
                 g = f.iloc[a:a + n].reset_index(drop=True)
@@ -128,6 +128,10 @@ def flights(side, rng):
                     g[PLACE] += 1 - g[PLACE].min()
                     out.append(("NGAFID", g))
                     made += 1
+                if made == 3:
+                    break
+            else:
+                print(f"NGAFID {path.stem}: only {made} of 3 pieces have 200 s of flying")
     clips, fillers, _ = load()
     own = set(sorted({c[3] for c in clips})[1 - side::2])
     made = practice([c for c in clips if c[3] in own], [f for f, p in fillers if p in own], rng)
