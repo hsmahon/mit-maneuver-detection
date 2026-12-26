@@ -66,9 +66,10 @@ def main():
     random.Random(0).shuffle(names)
     held = d.session.isin(names[:len(names) // 2])
     copies = held & (d.ink > 0) & d["print"].isin(set(d["print"][~held]))
-    print(f"{len(d)} pictures; {copies.sum()} held-out ones are copies of a picture in the other half and are dropped; {d.span.isna().sum()} without a readable scale")
+    print(f"{len(d)} pictures; {copies.sum()} held-out ones are copies of a picture in the other half and are dropped; {d.span.isna().sum()} without a readable scale are not scored")
     limit = LEAST["distance covered (m)"]
     for title, half in (("half used to choose the limit", d[~held]), ("held-out half", d[held & ~copies])):
+        half = half[half.span.notna()]
         called, bad = half.span < limit, half.bad
         print(f"{title}: bad caught {(called & bad).sum()}/{bad.sum()} ({called[bad].mean():.1%}), good kept {(~called & ~bad).sum()}/{(~bad).sum()} ({(~called)[~bad].mean():.1%}), "
               f"balanced accuracy {(called[bad].mean() + (~called)[~bad].mean()) / 2:.1%}, accuracy {(called == bad).mean():.1%}")
