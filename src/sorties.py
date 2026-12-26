@@ -86,6 +86,8 @@ def main():
     ask.add_argument("--out", type=Path, default=Path("data/sorted.csv"))
     ask = ask.parse_args()
     d = pd.DataFrame([sort(p) for p in ask.files])
+    if (d.verdict == "not read").all():
+        raise SystemExit(f"none of the {len(d)} files could be opened, so {ask.out} was not written; first problem: {d.reasons[0]}")
     d.to_csv(ask.out, index=False)
     print(d.verdict.value_counts().to_string(), "\nsee", ask.out)
     d = d[d.verdict != "not read"]
