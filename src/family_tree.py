@@ -54,11 +54,11 @@ def members(tree):
     return [frozenset(n.pre_order()) for n in to_tree(tree, rd=True)[1] if not n.is_leaf()]
 
 
-def support(x, kinds, names, rng, count=500):
-    """How often each join comes back when every maneuver's examples are redrawn at random."""
-    seen = Counter()
+def support(x, kinds, pilots, names, rng, count=500):
+    """How often each join comes back when every maneuver's pilots are redrawn at random."""
+    seen, flown = Counter(), [[np.flatnonzero((kinds == k) & (pilots == p)) for p in np.unique(pilots[kinds == k])] for k in names]
     for _ in range(count):
-        seen.update(members(linkage([x[rng.choice(i, len(i))].mean(axis=0) for i in (np.flatnonzero(kinds == k) for k in names)], "average")))
+        seen.update(members(linkage([x[np.concatenate([g[j] for j in rng.integers(len(g), size=len(g))])].mean(axis=0) for g in flown], "average")))
     return {m: n / count for m, n in seen.items()}
 
 
@@ -68,11 +68,12 @@ def main():
     found = examples(load()[0], np.random.default_rng(0))
     found = [e for e in found if challenge(e[1]) != "None"]
     kinds, real = np.array([challenge(e[1]) for e in found]), np.array([e[3] != "Synthetic" for e in found])
+    pilots = np.array([e[2] if r else f"synthetic {i}" for i, (e, r) in enumerate(zip(found, real))])
     x = groups.space(groups.space.raw([e[0] for e in found]))
     names = sorted(set(kinds))
     centres = np.array([x[kinds == k].mean(axis=0) for k in names])
     tree = linkage(centres, "average")
-    sure, joins = support(x, kinds, names, np.random.default_rng(0)), members(tree)
+    sure, joins = support(x, kinds, pilots, names, np.random.default_rng(0)), members(tree)
     drawn = dendrogram(tree, no_plot=True)
     order, high = drawn["leaves"], tree[-1, 2]
     y = {k: TOP + ROW * (n + 0.5) for n, k in enumerate(order)}
@@ -98,7 +99,7 @@ def main():
         print(f"{name:18s} {'real' if real[i] else 'synthetic':9s} {note}")
     height = TOP + ROW * len(order) + 20
     head = (f'<text x="24" y="34" font-size="22" font-weight="700" fill="#1c2430">Maneuver family tree</text>'
-            f'<text x="24" y="57" font-size="13" fill="#4a5566">Maneuvers that join further right are flown more alike. Percentages say how often a join survives redrawing the examples.</text>'
+            f'<text x="24" y="57" font-size="13" fill="#4a5566">Maneuvers that join further right are flown more alike. Percentages say how often a join survives redrawing the pilots.</text>'
             f'<text x="24" y="76" font-size="13" fill="#4a5566">Each ribbon is the most typical flight we have, starting at the dot. You see <tspan fill="{UPRIGHT}" font-weight="700">the top of the aircraft</tspan> or <tspan fill="{INVERTED}" font-weight="700">its underside</tspan>. Ribbons are not to a common scale.</text>')
     Path(sys.argv[1]).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" font-family="system-ui,sans-serif">'
                                  f'<rect width="100%" height="100%" fill="#fff"/>{head}{"".join(out)}</svg>')

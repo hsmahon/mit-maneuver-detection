@@ -32,12 +32,22 @@ Groups use nearest-centre assignment, as in K-means, but each centre is held at 
   <img src="assets/family_tree.svg" alt="Family tree of 13 maneuver groups, with a typical flight path of each" width="100%">
 </p>
 
-The tree joins maneuvers that are flown alike, using the average of each one's examples. Each ribbon is the most typical flight we have. Loop, Chandelle, Lazy Eight and Cloverleaf are drawn from synthetic flights, so MIT's data may change where they sit.
+The tree joins maneuvers that are flown alike, using the average of each one's examples. Each ribbon is the most typical flight we have. Loop, Chandelle, Lazy Eight and Cloverleaf are drawn from synthetic flights, so MIT's data may change where they sit. The percentages cover chance in who flew, not the choice of method: another common way of joining (complete linkage) keeps only 6 of the 12 joins.
 
 ```sh
 uv run --frozen python src/cluster_page.py clusters.html
 uv run --frozen python src/family_tree.py family_tree.svg
 ```
+
+## Where this stands against the challenge
+
+| [Challenge task](https://maneuver-id.mit.edu/challenges/) | Status |
+| --- | --- |
+| 1. Sort good from bad data | **Not built.** We only cut out stops, freezes and jumps. |
+| 2. Find and name maneuvers | Can report 12 of the 18 listed. Never reports Take-off, Straight-in Pattern, G-Awareness Exercise, Slow Flight, ELP or Vertical-S. |
+| 3. Grade U, F, G or E | Relative ranks only. MIT defines U as unsafe; ours means far from the published procedure. |
+
+Two cautions on the 88% above. The spin and stall examples are ones our own rules had already found, so they are easier than average. And centres built only from synthetic flights got 82% of six real maneuvers right, but just 34% of Barrel Rolls, so names that rest on synthetic flights alone (Loop, Cloverleaf, Lazy Eight) are unproven.
 
 ## Data
 
