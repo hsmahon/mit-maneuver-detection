@@ -20,9 +20,24 @@ Finds, names and grades flight maneuvers in trajectory data, for the [MIT Maneuv
 
 ## The groups
 
-In the graph above, each dot is one maneuver, placed by t-SNE near others flown in a similar way. Its color is its group: one of the 18 maneuvers in MIT's catalog, or None. Dots with a black outline come from AuraFlight or NGAFID flights. Four maneuvers have no examples yet, and our data cannot tell MIT's two stalls apart, so they share a group.
+In the graph above, each dot is one maneuver, placed by t-SNE near others flown in a similar way. Only maneuvers in MIT's catalog are drawn: 1,388 of our 2,318 examples. Its color is the group we put it in, and the 61 grey dots are catalog maneuvers wrongly put in None. Dots with a black outline come from AuraFlight or NGAFID flights. Four of MIT's 18 maneuvers have no examples yet, and our data cannot tell MIT's two stalls apart, so they share a group.
+
+The groups still include None, for flying that is not in the catalog. The graph leaves that flying out, so it does not show the times it was mistaken for a catalog maneuver.
 
 Groups use nearest-centre assignment, as in K-means, but each centre is held at the average of that maneuver's examples. Letting K-means move the centres did worse: 78% of real examples landed in the right group, against 88% with the centres held (unseen pilots and flights).
+
+### How the maneuvers relate
+
+<p align="center">
+  <img src="assets/family_tree.svg" alt="Family tree of 13 maneuver groups, with a typical flight path of each" width="100%">
+</p>
+
+The tree joins maneuvers that are flown alike, using the average of each one's examples. Each ribbon is the most typical flight we have. Loop, Chandelle, Lazy Eight and Cloverleaf are drawn from synthetic flights, so MIT's data may change where they sit.
+
+```sh
+uv run --frozen python src/cluster_page.py clusters.html
+uv run --frozen python src/family_tree.py family_tree.svg
+```
 
 ## Data
 

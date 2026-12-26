@@ -9,7 +9,7 @@ import numpy as np
 from sklearn.manifold import TSNE
 
 from aura import aura_flights
-from catalog import CATALOG, STALL
+from catalog import CATALOG, STALL, challenge
 from cluster import GROUPS, examples
 from evaluate_grader import load as graded
 from evaluate_stitched import load
@@ -31,21 +31,21 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 4px}p{margin:4p
 #tip{position:absolute;pointer-events:none;background:#1c2430;color:#fff;padding:6px 9px;font-size:13px;display:none;white-space:pre;border-radius:3px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{padding:4px 7px;text-align:right;border:1px solid #e3e8ef}th:first-child,td:first-child{text-align:left}
 </style><main><h1>Maneuver ID challenge groups</h1>
-<p>Each dot is one maneuver, placed near others flown in a similar way. Its color and number are its group: one of the 18 maneuvers MIT lists, or None. None is a single group for everything MIT does not list, drawn in grey; it is spread out because it holds many kinds of flying. Distances between far-apart islands are only approximate.</p>
+<p>Each dot is one maneuver, placed near others flown in a similar way. Only maneuvers on MIT's list are drawn. The color and number show the group each was put in. Grey dots are maneuvers on the list that were wrongly put in None. Distances between far-apart islands are only approximate.</p>
 <div class="bar"><label>Show <select id="src"><option value="">Everything</option><option>Porto (real, named)</option><option>NGAFID (real, on an alert)</option><option>AuraFlight and NGAFID (our labels)</option><option>Synthetic</option></select></label>
 <label><input type="checkbox" id="grid" checked> Grid</label></div>
 <div class="plot"><div id="wrap"><canvas id="c"></canvas><div id="tip"></div></div><div id="key"></div></div>
 <p>Hover over a dot for details. Click a group to highlight it; click again to clear. Dots with a black outline are from AuraFlight or NGAFID flights.</p>
-<h2>Do the groups match what was flown?</h2><p>Rows are what each maneuver was named by its source. Columns are the group it landed in. Darker means a larger share of the row.</p><div class="scroll"><table id="t"></table></div></main>
+<h2>Do the groups match what was flown?</h2><p>Rows are what each maneuver was named by its source. Columns are the group it landed in. Darker means a larger share of the row. Unlike the graph, this also counts maneuvers that are not on MIT's list, which belong in None.</p><div class="scroll"><table id="t"></table></div></main>
 <script>const D=__DATA__,C=__CATALOG__;
 const L0=0,R0=0,T0=0,B0=0;
 const $=i=>document.getElementById(i),c=$("c"),x=c.getContext("2d");let on=null,at=[];
 const NONE="None",tag=g=>C.find(c=>c.n==g)||{i:"",n:g};
 const hue=g=>{if(g==NONE)return"#c3c9d3";const i=C.findIndex(c=>c.n==g);return`hsl(${(i*137.5)%360} ${i%2?80:62}% ${[40,55,32][i%3]}%)`};
 const names=[...new Set(D.map(d=>d.m))].sort();
-const shown=()=>D.filter(d=>!$("src").value||d.s==$("src").value);
+const listed=D.filter(d=>d.t),from=L=>L.filter(d=>!$("src").value||d.s==$("src").value),shown=()=>from(listed);
 function draw(){const S=shown(),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;x.setTransform(r,0,0,r,0,0);
-const X=D.map(d=>d.t[0]),Y=D.map(d=>d.t[1]),a=Math.min(...X),b=Math.max(...X),e=Math.min(...Y),f=Math.max(...Y);
+const X=listed.map(d=>d.t[0]),Y=listed.map(d=>d.t[1]),a=Math.min(...X),b=Math.max(...X),e=Math.min(...Y),f=Math.max(...Y);
 const px=(b-a)*.03,py=(f-e)*.03,X0=a-px,X1=b+px,Y0=e-py,Y1=f+py,sx=v=>L0+(v-X0)/(X1-X0)*(w-L0-R0),sy=v=>h-B0-(v-Y0)/(Y1-Y0)*(h-T0-B0);
 at=S.map(d=>[sx(d.t[0]),sy(d.t[1]),d]);if($("grid").checked)grid(w,h,X0,X1,Y0,Y1,sx,sy);
 const loud=d=>on===null||d.g===on;
@@ -67,8 +67,8 @@ if(!spot)continue;done.push(spot);x.fillStyle="rgba(255,255,255,.86)";x.fillRect
 c.dataset.labels=JSON.stringify(done.map(d=>[d.m,Math.round(d.x),Math.round(d.y),Math.round(d.W)]))}
 function key(){const n={},S=shown();for(const d of S)n[d.g]=(n[d.g]||0)+1;
 $("key").replaceChildren(...C.map(({i:num,n:v})=>{const b=document.createElement("button"),i=document.createElement("i"),s=document.createElement("span"),k=document.createElement("span");
-const any=D.some(d=>d.g==v);i.style.background=any?hue(v):"#fff";if(!any)i.style.border="1px solid #aeb6c2",b.disabled=true;s.textContent=`${num} ${v}`;k.textContent=any?n[v]||0:"no examples";b.append(i,s,k);b.className=on===v?"on":"";b.onclick=()=>{on=on===v?null:v;key();draw()};return b}))}
-function table(){const S=shown(),G=C.filter(c=>D.some(d=>d.g==c.n)),t=$("t");t.replaceChildren();
+const any=listed.some(d=>d.g==v);i.style.background=any?hue(v):"#fff";if(!any)i.style.border="1px solid #aeb6c2",b.disabled=true;s.textContent=`${num} ${v}`;k.textContent=any?n[v]||0:"no examples";b.append(i,s,k);b.className=on===v?"on":"";b.onclick=()=>{on=on===v?null:v;key();draw()};return b}))}
+function table(){const S=from(D),G=C.filter(c=>D.some(d=>d.g==c.n)),t=$("t");t.replaceChildren();
 const row=(v,h)=>{const r=t.insertRow();v.forEach((q,i)=>{const e=document.createElement(h||!i?"th":"td");e.textContent=q||"";r.append(e)});return r};row(["Named as",...G.map(c=>c.n)],1);
 for(const m of names){const R=S.filter(d=>d.m==m);if(!R.length)continue;const n=G.map(c=>R.filter(d=>d.g==c.n).length),r=row([m,...n]);n.forEach((q,i)=>{if(q){const s=q/R.length;r.cells[i+1].style.background=`rgba(43,123,186,${.1+.8*s})`;if(s>.6)r.cells[i+1].style.color="#fff"}})}}
 function all(){on=null;key();draw();table()}$("src").onchange=all;$("grid").onchange=draw;onresize=draw;
@@ -86,7 +86,7 @@ def labelled(folder):
             for m in json.loads(path.read_text())["maneuvers"]:
                 g = f[(f.time >= m["start"]) & (f.time <= m["stop"])].reset_index(drop=True)
                 if len(g) >= 10:
-                    yield g, m["label"], f"{path.stem} at {m['start']:.0f} s"
+                    yield g, m["label"], m["challenge_label"], f"{path.stem} at {m['start']:.0f} s"
 
 
 def main():
@@ -100,18 +100,21 @@ def main():
     marks = dict(zip(marked, map(bool, bad)))
     # Spins and stalls found in NGAFID flights are already among the examples when an alert confirms them.
     real = [e for e in labelled(folder) if e[1] not in ("Spin", "Stall")]
-    rows = [(f, TITLES.get(m, NAMES.get(m, m)), s, "") for f, m, _, s in known] + [(f, m, "AuraFlight and NGAFID (our labels)", at) for f, m, at in real]
+    rows = [(f, TITLES.get(m, NAMES.get(m, m)), s, "") for f, m, _, s in known] + [(f, m, "AuraFlight and NGAFID (our labels)", at) for f, m, _, at in real]
+    listed = np.array([challenge(e[1]) for e in known] + [e[2] for e in real]) != "None"
     groups = pickle.loads(GROUPS.read_bytes())
     flights = [r[0] for r in rows]
     group, far, _ = groups(flights)
-    near = TSNE(2, perplexity=35, init="pca", random_state=0).fit_transform(groups.space(groups.space.raw(flights)))
-    data = [{"m": m, "s": s, "g": group[i], "u": bool(far[i] > 1), "b": marks.get(i), "n": round(len(f) / HZ), "f": at, "t": near[i].round(2).tolist()}
+    near = np.full((len(flights), 2), np.nan)
+    near[listed] = TSNE(2, perplexity=35, init="pca", random_state=0).fit_transform(groups.space(groups.space.raw([f for f, k in zip(flights, listed) if k])))
+    data = [{"m": m, "s": s, "g": group[i], "u": bool(far[i] > 1), "b": marks.get(i), "n": round(len(f) / HZ), "f": at, "t": near[i].round(2).tolist() if listed[i] else None}
             for i, (f, m, s, at) in enumerate(rows)]
     stalls = [CATALOG.index("Traffic Pattern Stall"), CATALOG.index("Power-On Stall")]
-    listed = [{"i": i, "n": n} for i, n in enumerate(CATALOG) if i and i not in stalls]
-    listed = sorted(listed + [{"i": "/".join(map(str, stalls)), "n": STALL}], key=lambda c: int(str(c["i"]).split("/")[0])) + [{"i": "", "n": "None"}]
-    out.write_text(PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/")).replace("__CATALOG__", json.dumps(listed)))
-    print(len(data), "maneuvers drawn in", out)
+    names = [{"i": i, "n": n} for i, n in enumerate(CATALOG) if i and i not in stalls]
+    names = sorted(names + [{"i": "/".join(map(str, stalls)), "n": STALL}], key=lambda c: int(str(c["i"]).split("/")[0])) + [{"i": "", "n": "None"}]
+    out.write_text(PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/")).replace("__CATALOG__", json.dumps(names)))
+    print(listed.sum(), "maneuvers drawn in", out, "and", (~listed).sum(), "not on MIT's list left out of the graph;",
+          (group[listed] == "None").sum(), "drawn in grey")
 
 
 if __name__ == "__main__":
