@@ -95,6 +95,39 @@ uv run --frozen python src/label.py FILES --out DIR   # JSON, an HTML viewer per
 
 `src/test_flight.py` runs without any data; `src/test_mit.py` needs AuraFlight.
 
+### Decisions API examples experiment
+
+With the full Porto dataset in `data/porto/`, estimate tokens and cost without an API key:
+
+```sh
+uv run --frozen python src/decide.py --dry-run
+```
+
+This lists the example filenames by maneuver and held-out fold. The first of the
+three examples is also the one-shot example. The five folds match the evaluator's
+pilot-grouped split: each moving recording is tested once per variant, and its
+examples only come from other folds. Per maneuver, examples are ordered by Good
+before other grades, then distance to the training Good median duration (or the
+training median if there are no Good examples), then filename.
+The dry run approximates input tokens from request size and uses the standard
+uncached [Decisions API rates](https://developers.openai.com/api/docs/guides/decisions#pricing-and-availability).
+Typed answers have no output-token charge. Actual input usage can differ from the estimate.
+
+With `OPENAI_API_KEY` set, run and score the variants:
+
+```sh
+for shots in 0 1 3; do
+    uv run --frozen python src/decide.py --shots "$shots" || break
+done
+uv run --frozen python src/evaluate_decisions.py --shots 0 1 3
+```
+
+The comparison reports standalone decision accuracy (including by maneuver) as
+a Markdown table. It does not train a stacked classifier on the few-shot outputs:
+the training rows' predictions from other folds could contain examples from the
+stacked classifier's held-out pilots. The original rules and trained-model
+comparison is still available without `--shots`.
+
 Letters (E, G, F, U) rank each maneuver against others in the same run. They are not instructor grades.
 
 ## License
