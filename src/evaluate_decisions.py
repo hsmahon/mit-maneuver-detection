@@ -30,7 +30,8 @@ def compare_shots(shot_counts):
             if row is None:
                 raise ValueError(f"missing or stale {shots}-shot answer for {r.file}; run src/decide.py --shots {shots}")
             probabilities = row["probabilities"]
-            predictions[r.file] = names[np.argmax([probabilities.get(n, 0) for n in names])]
+            scores = [probabilities.get(n, 0) for n in names]
+            predictions[r.file] = names[np.argmax(scores)] if any(scores) else None
         correct.append(np.array([predictions[r.file] for r in recordings]) == y)
 
     print("| Accuracy | Recordings | " + " | ".join(f"{shots}-shot" for shots in shot_counts) + " |")

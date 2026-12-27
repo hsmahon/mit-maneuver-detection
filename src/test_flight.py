@@ -80,9 +80,12 @@ for shots in requests:
 
 caches = {shots: {r.file: {"probabilities": {r.maneuver: 1}, "request_hash": hashlib.sha256(body).hexdigest()}
                   for r, body in requests_for(recordings, shots)} for shots in requests}
+caches[1]["Approach_0.csv"]["probabilities"] = {}
+caches[3]["Approach_0.csv"]["probabilities"] = dict.fromkeys(DEFINITIONS, 0)
 with patch("evaluate_decisions.porto_recordings", return_value=recordings), \
      patch("evaluate_decisions.read_cache", side_effect=caches.__getitem__), redirect_stdout(io.StringIO()) as out:
     compare_shots((0, 1, 3))
-assert "| All | 65 | 100.0% | 100.0% | 100.0% |" in out.getvalue()
+assert "| All | 65 | 100.0% | 98.5% | 98.5% |" in out.getvalue()
+assert "| Approach | 5 | 100.0% | 80.0% | 80.0% |" in out.getvalue()
 assert "| Roll | 5 | 100.0% | 100.0% | 100.0% |" in out.getvalue()
 print("ok")
