@@ -16,6 +16,7 @@ from synth import SHARED, generate
 
 CACHE = Path(__file__).parents[1] / "data/porto_synthetic_decisions_3shot.jsonl"
 COUNT = 300
+PORTO_CLIPS = 832
 QUESTION_SIX = {**QUESTION, "choices": [c for c in QUESTION["choices"] if c["value"] in SHARED]}
 
 
@@ -98,6 +99,9 @@ def main():
     args = parser.parse_args()
     warnings.filterwarnings("ignore", message="Gimbal lock")
     clips = porto_clips()
+    if len(clips) != PORTO_CLIPS:
+        parser.error(f"expected {PORTO_CLIPS} Porto benchmark clips, found {len(clips)}; "
+                     "download the full dataset with src/fetch_porto.py")
     truth = np.array([label for _, label in clips])
     if not set(SHARED).issubset(truth):
         parser.error("missing Porto clips; download the full dataset with src/fetch_porto.py")

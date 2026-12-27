@@ -2,7 +2,7 @@
 import hashlib
 import io
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 import numpy as np
@@ -11,7 +11,7 @@ from scipy.spatial.transform import Rotation
 
 from decide import DEFINITIONS, QUESTION, Recording, describe, dry_run, held_out_folds, requests_for, select_examples
 from evaluate_decisions import compare_shots
-from evaluate_synthetic_decisions import QUESTION_SIX, examples as synthetic_examples, predict, requests as synthetic_requests
+from evaluate_synthetic_decisions import QUESTION_SIX, examples as synthetic_examples, main as synthetic_main, predict, requests as synthetic_requests
 from flight import COLUMNS, facts
 from rules import label
 from synth import SHARED
@@ -105,4 +105,16 @@ for name in SHARED:
     assert all(f"True maneuver: {name}\n{r.text}" in prompt["input"] for r in chosen)
 assert predict({"Roll": .1, "CanopyRoll": .9}) == "CanopyRoll"
 assert predict({}) is None and predict({"CanopyRoll": 0}) is None
+
+with patch("sys.argv", ["evaluate_synthetic_decisions.py", "--run"]), \
+     patch("evaluate_synthetic_decisions.porto_clips", return_value=[(synthetic[0], n) for n in SHARED]), \
+     patch("evaluate_synthetic_decisions.synthetic_flights", side_effect=AssertionError("partial benchmark reached training")), \
+     redirect_stderr(io.StringIO()) as err:
+    try:
+        synthetic_main()
+    except SystemExit as error:
+        assert error.code == 2
+    else:
+        raise AssertionError("partial benchmark was accepted")
+assert "expected 832 Porto benchmark clips, found 6" in err.getvalue()
 print("ok")
