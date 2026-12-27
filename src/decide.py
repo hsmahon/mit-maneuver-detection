@@ -2,19 +2,25 @@
 
 Needs OPENAI_API_KEY in the environment. Answers are cached in data/, so reruns only fill gaps.
 """
+import argparse
+import hashlib
 import json
 import os
 import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from sklearn.model_selection import GroupKFold
 
 from flight import HZ, body_rotation, facts, is_moving, load_porto, porto_files
 
 CACHE = Path(__file__).parents[1] / "data/porto_decisions.jsonl"
+MODEL = "gpt-6-luna"
+SHOTS = (0, 1, 3)
 DEFINITIONS = {
     "TaxiRun&TakeOff": "Starts stationary or slow on the ground, accelerates along a runway and lifts off.",
     "Landing": "Descends to the ground, touches down and slows to a low speed.",
@@ -79,8 +85,83 @@ def describe(f):
     return "\n".join(lines)
 
 
-def ask(text):
-    body = json.dumps({"model": "gpt-6-luna", "input": text, "questions": [QUESTION]}).encode()
+@dataclass(frozen=True)
+class Recording:
+    file: str
+    maneuver: str
+    pilot: str
+    grade: str
+    frames: int
+    text: str
+
+
+def porto_recordings():
+    return [Recording(p.name, m, pilot, grade, len(f), describe(f))
+            for p, m, pilot, grade in porto_files() if is_moving(f := load_porto(p))]
+
+
+def select_examples(training, shots):
+    if not shots:
+        return []
+    examples = []
+    for maneuver in DEFINITIONS:
+        candidates = [r for r in training if r.maneuver == maneuver]
+        if len(candidates) < shots:
+            raise ValueError(f"{maneuver}: need {shots} training examples, found {len(candidates)}")
+        median = np.median([r.frames for r in candidates if r.grade == "Good"] or [r.frames for r in candidates])
+        examples.extend(sorted(candidates, key=lambda r: (r.grade != "Good", abs(r.frames - median), r.file))[:shots])
+    return examples
+
+
+def held_out_folds(recordings):
+    return GroupKFold(5).split(recordings, groups=[r.pilot for r in recordings])
+
+
+def examples_block(examples):
+    if not examples:
+        return ""
+    labeled = "\n\n".join(f"True maneuver: {r.maneuver}\n{r.text}" for r in examples)
+    return f"Labeled examples:\n\n{labeled}\n\nRecording to classify:\n"
+
+
+def request_body(text, examples=""):
+    return json.dumps({"model": MODEL, "input": examples + text, "questions": [QUESTION]}).encode()
+
+
+def requests_for(recordings, shots):
+    if not shots:
+        for r in recordings:
+            yield r, request_body(r.text)
+        return
+    for training, test in held_out_folds(recordings):
+        block = examples_block(select_examples([recordings[i] for i in training], shots))
+        for i in test:
+            r = recordings[i]
+            yield r, request_body(r.text, block)
+
+
+def cache_path(shots):
+    return CACHE.with_name(f"{CACHE.stem}_{shots}shot{CACHE.suffix}") if shots else CACHE
+
+
+def read_cache(shots):
+    path = cache_path(shots)
+    if not path.exists():
+        return {}
+    with path.open() as source:
+        return {r["file"]: r for r in map(json.loads, source)}
+
+
+def cached_answer(cache, recording, body, shots):
+    row = cache.get(recording.file)
+    if row is not None:
+        if "request_hash" in row:
+            return row if row["request_hash"] == hashlib.sha256(body).hexdigest() else None
+        if not shots and row["text"] == recording.text:
+            return row
+
+
+def ask(body):
     request = urllib.request.Request("https://api.openai.com/v1/decisions", body, {
         "Content-Type": "application/json", "Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"})
     for attempt in range(6):
@@ -96,25 +177,71 @@ def ask(text):
     raise RuntimeError("the Decisions API kept failing")
 
 
-def decide(path):
-    f = load_porto(path)
-    if not is_moving(f):
-        return None
-    text = describe(f)
-    reply = ask(text)
+def decide(job):
+    recording, body = job
+    reply = ask(body)
     answer = reply["answers"][0]
     probabilities = {p["value"]: p["probability"] for p in answer.get("probabilities", [])}
-    return {"file": path.name, "text": text, "probabilities": probabilities, "tokens": reply["usage"]["input_tokens"]}
+    return {"file": recording.file, "text": recording.text, "probabilities": probabilities,
+            "tokens": reply["usage"]["input_tokens"], "request_hash": hashlib.sha256(body).hexdigest()}
+
+
+def dry_run(recordings, shot_counts):
+    print(f"{len(recordings)} held-out recordings across five folds ({MODEL})")
+    print("Estimated input from request JSON bytes / 4; typed answers: 0 estimated output tokens (not billed).")
+    print("USD at standard uncached Decisions API rates, no regional surcharge.")
+    for shots in shot_counts:
+        input_tokens, cost = 0, 0.0
+        for _, body in requests_for(recordings, shots):
+            tokens = (len(body) + 3) // 4
+            input_tokens += tokens
+            cost += tokens * (0.20 if tokens > 272_000 else 0.10) / 1_000_000
+        print(f"{shots}-shot: ~{input_tokens:,} input tokens, 0 output tokens, ~${cost:.4f}")
+    if max(shot_counts):
+        for fold, (training, test) in enumerate(held_out_folds(recordings), 1):
+            examples = select_examples([recordings[i] for i in training], max(shot_counts))
+            print(f"Fold {fold}: {len(test)} recordings, held-out pilots "
+                  + ", ".join(sorted({recordings[i].pilot for i in test})))
+            for maneuver in DEFINITIONS:
+                print(f"  {maneuver}: " + ", ".join(r.file for r in examples if r.maneuver == maneuver))
+
+
+def run_decisions(recordings, shots):
+    cache = read_cache(shots)
+    todo, rows = [], []
+    for recording, body in requests_for(recordings, shots):
+        row = cached_answer(cache, recording, body, shots)
+        if row is None:
+            todo.append((recording, body))
+        else:
+            rows.append(row)
+    with cache_path(shots).open("a") as out, ThreadPoolExecutor(8) as pool:
+        for i, row in enumerate(pool.map(decide, todo), 1):
+            out.write(json.dumps(row) + "\n")
+            rows.append(row)
+            if i % 200 == 0:
+                print(f"{i}/{len(todo)}", flush=True)
+    print(len(rows), "answers,", sum(not r["probabilities"] for r in rows), "refused,", sum(r["tokens"] for r in rows), "tokens")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--shots", type=int, choices=SHOTS, help="examples per maneuver (default: 0, or all variants in dry-run)")
+    parser.add_argument("--dry-run", action="store_true", help="report example IDs and estimate usage without calling OpenAI")
+    args = parser.parse_args()
+    if not args.dry_run and not os.environ.get("OPENAI_API_KEY"):
+        parser.error("set OPENAI_API_KEY or use --dry-run")
+    recordings = porto_recordings()
+    if not recordings:
+        parser.error("no moving Porto recordings; populate data/porto with src/fetch_porto.py")
+    try:
+        if args.dry_run:
+            dry_run(recordings, SHOTS if args.shots is None else (args.shots,))
+        else:
+            run_decisions(recordings, args.shots or 0)
+    except ValueError as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":
-    done = {json.loads(x)["file"] for x in CACHE.open()} if CACHE.exists() else set()
-    todo = [p for p, *_ in porto_files() if p.name not in done]
-    with CACHE.open("a") as out, ThreadPoolExecutor(8) as pool:
-        for i, row in enumerate(pool.map(decide, todo), 1):
-            if row:
-                out.write(json.dumps(row) + "\n")
-            if i % 200 == 0:
-                print(f"{i}/{len(todo)}", flush=True)
-    rows = [json.loads(x) for x in CACHE.open()]
-    print(len(rows), "answers,", sum(not r["probabilities"] for r in rows), "refused,", sum(r["tokens"] for r in rows), "tokens")
+    main()
