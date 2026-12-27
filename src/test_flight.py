@@ -11,8 +11,10 @@ from scipy.spatial.transform import Rotation
 
 from decide import DEFINITIONS, QUESTION, Recording, describe, dry_run, held_out_folds, requests_for, select_examples
 from evaluate_decisions import compare_shots
+from evaluate_synthetic_decisions import QUESTION_SIX, examples as synthetic_examples, predict, requests as synthetic_requests
 from flight import COLUMNS, facts
 from rules import label
+from synth import SHARED
 
 
 def fly(*steps, speed=110.0):
@@ -88,4 +90,19 @@ with patch("evaluate_decisions.porto_recordings", return_value=recordings), \
 assert "| All | 65 | 100.0% | 98.5% | 98.5% |" in out.getvalue()
 assert "| Approach | 5 | 100.0% | 80.0% | 80.0% |" in out.getvalue()
 assert "| Roll | 5 | 100.0% | 100.0% | 100.0% |" in out.getvalue()
+
+synthetic = [fly((seconds, 90, 0, 0)) for seconds in (2, 3, 4, 5)]
+selected = synthetic_examples(synthetic * len(SHARED), np.repeat(SHARED, len(synthetic)))
+body, = synthetic_requests([(synthetic[0], "Immelmann")], selected)
+prompt = json.loads(body)
+assert prompt["model"] == "gpt-6-luna"
+assert prompt["questions"] == [QUESTION_SIX]
+assert QUESTION_SIX == {**QUESTION, "choices": [c for c in QUESTION["choices"] if c["value"] in SHARED]}
+assert prompt["input"].endswith("Recording to classify:\n" + describe(synthetic[0]))
+for name in SHARED:
+    chosen = [r for r in selected if r.maneuver == name]
+    assert [r.text for r in chosen] == [describe(synthetic[i]) for i in (1, 2, 0)]
+    assert all(f"True maneuver: {name}\n{r.text}" in prompt["input"] for r in chosen)
+assert predict({"Roll": .1, "CanopyRoll": .9}) == "CanopyRoll"
+assert predict({}) is None and predict({"CanopyRoll": 0}) is None
 print("ok")

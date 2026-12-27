@@ -100,11 +100,11 @@ def porto_recordings():
             for p, m, pilot, grade in porto_files() if is_moving(f := load_porto(p))]
 
 
-def select_examples(training, shots):
+def select_examples(training, shots, *, maneuvers=DEFINITIONS):
     if not shots:
         return []
     examples = []
-    for maneuver in DEFINITIONS:
+    for maneuver in maneuvers:
         candidates = [r for r in training if r.maneuver == maneuver]
         if len(candidates) < shots:
             raise ValueError(f"{maneuver}: need {shots} training examples, found {len(candidates)}")
@@ -124,8 +124,8 @@ def examples_block(examples):
     return f"Labeled examples:\n\n{labeled}\n\nRecording to classify:\n"
 
 
-def request_body(text, examples=""):
-    return json.dumps({"model": MODEL, "input": examples + text, "questions": [QUESTION]}).encode()
+def request_body(text, examples="", *, question=QUESTION):
+    return json.dumps({"model": MODEL, "input": examples + text, "questions": [question]}).encode()
 
 
 def requests_for(recordings, shots):
