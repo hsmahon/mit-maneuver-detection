@@ -55,7 +55,6 @@ function grid(w,h,X0,X1,Y0,Y1,sx,sy){const step=5;x.globalAlpha=1;x.lineWidth=1;
 const line=(i,a,b,c,d)=>{x.strokeStyle=i%4?"#edf0f5":"#d3dae5";x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
 for(const heavy of[false,true]){for(let i=Math.ceil(X0/step);i*step<=X1;i++)if(!(i%4)===heavy){const p=Math.round(sx(i*step))+.5;line(i,p,0,p,h)}
 for(let i=Math.ceil(Y0/step);i*step<=Y1;i++)if(!(i%4)===heavy){const p=Math.round(sy(i*step))+.5;line(i,0,p,w,p)}}}
-// Each maneuver is named where its dots are densest, and again on any other island holding a fair share of them.
 function tags(w,h){const L=[];for(const c of C){const m=c.n;let P=at.filter(p=>p[2].g==m);const all=P.length,need=Math.max(8,all*.12);
 for(let k=0;k<(m==NONE?1:4)&&P.length;k++){let best=null,n=0;for(const p of P){const q=P.filter(o=>Math.hypot(o[0]-p[0],o[1]-p[1])<45).length;if(q>n)n=q,best=p}
 if(k?n<need:n<3)break;const Q=P.filter(o=>Math.hypot(o[0]-best[0],o[1]-best[1])<45),mean=i=>Q.reduce((a,o)=>a+o[i],0)/Q.length;L.push({m:`${c.i} ${c.n.replace(/ \\(.*/,"")}`.trim(),n,x:mean(0),y:mean(1)});
@@ -98,7 +97,6 @@ def main():
     marked = [i for i, c in enumerate(clips) if c[1] in SHAPE]
     assert [clips[i][1] for i in marked] == list(kinds)
     marks = dict(zip(marked, map(bool, bad)))
-    # Spins and stalls found in NGAFID flights are already among the examples when an alert confirms them.
     real = [e for e in labelled(folder) if e[1] not in ("Spin", "Stall")]
     rows = [(f, TITLES.get(m, NAMES.get(m, m)), s, "") for f, m, _, s in known] + [(f, m, "AuraFlight and NGAFID (our labels)", at) for f, m, _, at in real]
     listed = np.array([challenge(e[1]) for e in known] + [e[2] for e in real]) != "None"

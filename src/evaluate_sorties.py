@@ -100,7 +100,6 @@ def backward(f, rng):
 
 
 CONSIDERED, UNSEEN = [jump, snap, too_fast, whirl], [glide, swapped, stuck, feet, backward]
-# Added after the held-out half had been looked at. MIT's published pictures show this is by far the commonest kind.
 LATER = [parked]
 
 

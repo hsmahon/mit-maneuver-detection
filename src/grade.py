@@ -14,7 +14,6 @@ TOLERANCE = {
     "short of vertical (deg)": 10, "bank wander (deg)": 5, "height wander (m)": 30, "speed wander (m/s)": 5,
     "highest pitch error (deg)": 10, "highest bank error (deg)": 10, "uneven halves (%)": 20,
 }
-# heading change, total roll, whether height should be regained
 SHAPE = {
     "Loop": (0, 0, True), "Immelmann": (180, 180, False), "Split-S": (180, 180, False),
     "HalfCubanEight": (180, 180, True), "CubanEight": (0, 360, True), "Hammerhead": (180, None, True),

@@ -18,7 +18,7 @@ import pandas as pd
 from sorties import LEAST
 
 ROOT = Path(__file__).parents[1] / "data/mit/starter/Task_1/path_imgdata"
-MARKER = 60  # a path of fewer pixels than this is one dot
+MARKER = 60
 STRAIGHT = 0.005
 
 
@@ -43,14 +43,14 @@ def look(path):
     a = np.frombuffer(magick(path, "-depth", "8", "rgb:-"), np.uint8).reshape(875, 1167, 3).astype(int)
     dark = a.max(axis=2) < 60
     blue = a[:, :, 2] - a[:, :, 0] > 60
-    drawn = dark | blue  # the path can run along the frame and hide it
+    drawn = dark | blue
     (left, *_, right), (top, *_, bottom) = np.flatnonzero(drawn.sum(axis=0) > 650), np.flatnonzero(drawn.sum(axis=1) > 650)
     y, x = np.nonzero(blue[top:bottom + 1, left:right + 1])
     if len(x) < MARKER:
         return 0.0, 0.0, hash((x.tobytes(), y.tobytes())), len(x)
     k = np.array([scale(path, (right - left + 90, 32, left - 40, bottom + 4), 0), scale(path, (70, bottom - top + 30, left - 73, top - 15), 1)]) * 1000
     small = np.array([dark[bottom + 38:bottom + 64, right - 60:right + 22], dark[top - 32:top - 5, left:left + 85]], object)
-    k *= [0.001 if s.sum() > 25 else 1 for s in small]  # MATLAB writes "x 10^-3" beside the axis
+    k *= [0.001 if s.sum() > 25 else 1 for s in small]
     k = np.where(np.isnan(k), np.nanmin(k) if not np.isnan(k).all() else np.nan, k)
     p = np.array([x, y]) * k[:, None]
     low, high = np.sqrt(np.maximum(np.linalg.eigvalsh(np.cov(p)), 0))

@@ -18,7 +18,7 @@ def load_aura(path):
     segments, start = [], {}
     for i in marks.index[marks != ""]:
         name, _, side = marks[i].rpartition(" ")
-        if name in start:  # an END, or run 20's takeoff whose END was typed as a second START
+        if name in start:
             segments.append((start.pop(name), t[i], name))
         elif side == "START":
             start[name] = t[i]

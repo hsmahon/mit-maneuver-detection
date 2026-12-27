@@ -31,7 +31,7 @@ def upsets(f):
         stop = low
         while stop < n - 1 and pitch[stop] < 0 and stop - low < 40 * HZ:
             stop += 1
-        if speed[stop:stop + 40 * HZ].min(initial=99) < 0.4 * np.median(speed[speed > 15]):  # touching down
+        if speed[stop:stop + 40 * HZ].min(initial=99) < 0.4 * np.median(speed[speed > 15]):
             i = stop + 1
             continue
         spin = pitch[start:stop + 1].min() < -45 and twist[stop] - twist[start] > 200 and up[start:stop + 1].min() < -15

@@ -17,7 +17,6 @@ from flight import HZ, body_rotation
 from mit import conventions, pieces, read
 
 G = 9.81
-# The T-6 is limited to about 160 m/s and 7 g; the room above that is for logging noise.
 LIMITS = {"speed (m/s)": 200, "acceleration (g)": 10, "force not from the wings (g)": 5, "rotation (deg/s)": 300,
           "flying sideways (% of time)": 35, "position off from velocity (m)": 100, "breaks in the path": 0.5}
 LEAST = {"distance covered (m)": 60}
@@ -33,7 +32,7 @@ def evidence(f):
     parts, removed = pieces(f)
     out = {"breaks in the path": removed["teleports"] + removed["time gaps"], "distance covered (m)": np.ptp(f[["xEast", "yNorth"]].to_numpy(), axis=0).max(),
            "flight (s)": sum((np.linalg.norm(p[["vx", "vy", "vz"]], axis=1) > 30).sum() for p in parts) / HZ}
-    if removed["time gaps"]:  # already bad, and nothing can be measured across a gap
+    if removed["time gaps"]:
         return out
     grid = np.arange(f.time.iloc[0], f.time.iloc[-1], 1 / HZ)
     at = lambda c, x: np.interp(grid, f.time, x[c])

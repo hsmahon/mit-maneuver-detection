@@ -143,7 +143,7 @@ def main():
     warnings.filterwarnings("ignore")
     clips = load()[0]
     if "--fit" in sys.argv:
-        from cluster import Groups as Saved  # so the pickle does not point at __main__
+        from cluster import Groups as Saved
         found = examples(clips, np.random.default_rng(0))
         GROUPS.write_bytes(pickle.dumps(Saved().fit([e[0] for e in found], [e[1] for e in found])))
         return
