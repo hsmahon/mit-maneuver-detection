@@ -130,6 +130,29 @@ comparison is still available without `--shots`.
 
 Letters (E, G, F, U) rank each maneuver against others in the same run. They are not instructor grades.
 
+### Porto Decisions benchmarks
+
+On **1,701 Porto recordings held out by pilot**, Decisions accuracy rose from
+**56.1%** with definitions alone to **71.3%** with one real example and **75.0%**
+with three. On the same recordings, rules scored **84.6%** and the Porto-trained
+model scored **93.4%**. See the [full pilot-held-out comparison](results/porto-few-shot-decisions.md)
+for the combined models and recording subsets.
+
+In a separate benchmark on **832 trimmed Porto clips across six maneuvers**,
+three synthetic examples per class scored **89.78%**, versus **82.33%** for the
+reconstructed synthetic nearest-centre baseline. Barrel Roll improved from
+**22.89%** to **85.54%**; Aileron Roll fell from **92.78%** to **80.41%**. The
+reconstructed Barrel Roll baseline did not reproduce the **34%** reported
+above. See the [synthetic benchmark details](results/porto-synthetic-few-shot-decisions.md).
+
+![Overall accuracy by method for the pilot-held-out and trimmed Porto benchmarks](results/porto-benchmark-overall.png)
+
+![Accuracy by maneuver for the real 0-, 1-, and 3-shot prompts and for the synthetic baseline and 3-shot prompt](results/porto-benchmark-by-maneuver.png)
+
+Regenerate both charts from the published, cache-scored results with
+`python src/plot_porto_benchmarks.py` in a Python environment with Matplotlib
+(3.10.9 used here). No API key or flight data needed.
+
 ## License
 
 The code is under the [MIT License](LICENSE), the same license as the challenge's [starter code](https://github.com/Maneuver-Identification). It does not cover the logos or any of the datasets, which keep their own terms.
