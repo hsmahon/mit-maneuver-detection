@@ -36,6 +36,36 @@ These are observed accuracies on this split, not uncertainty estimates.
 | Tailslide | 20 | 0.0% | 45.0% | 65.0% |
 | TaxiRun&TakeOff | 97 | 18.6% | 87.6% | 95.9% |
 
+## Compared with rules and trained models
+
+All rows use the same 1,701 recordings and, for methods that train or use
+examples, the same five held-out pilot folds. The original comparison was
+rerun with the cached 0-shot decisions; the 3-shot average reused cached
+3-shot decisions. No new API calls were needed.
+
+| Method | All | Aerobatic | Good | Bad |
+| --- | ---: | ---: | ---: | ---: |
+| Rules | 84.6% | 78.6% | 91.1% | 55.6% |
+| Trained to imitate rules | 86.1% | 80.6% | 92.2% | 58.8% |
+| Trained to imitate rules + 0-shot (average) | 88.2% | 83.1% | 93.8% | 63.0% |
+| Trained on Porto | 93.4% | 90.4% | 97.0% | 77.5% |
+| Trained on Porto + 0-shot (average) | 91.0% | 88.1% | 95.0% | 73.0% |
+| Trained on Porto + 0-shot (as features) | 92.9% | 89.9% | 96.6% | 76.5% |
+| Trained on Porto + 3-shot (average) | 90.8% | 88.2% | 94.7% | 73.0% |
+| Decision model, 0-shot | 56.1% | 69.3% | 58.6% | 45.3% |
+| Decision model, 1-shot | 71.3% | 77.1% | 75.4% | 53.1% |
+| Decision model, 3-shot | 75.0% | 83.1% | 78.6% | 59.2% |
+
+Three-shot beat the rules on aerobatic and Bad recordings but not overall.
+The Porto-trained model still led every group, and averaging it with three-shot
+predictions lowered overall accuracy from 93.4% to 90.8%.
+
+The fixed equal-weight average uses no fitted weights, and neither input uses
+the test pilot's recordings for training or examples. Three-shot stacking was
+not scored: cached predictions for an outer fold's training rows can contain
+examples from that fold's held-out pilots, so stacking needs fresh fold-specific
+training predictions.
+
 ## API usage and cost
 
 The offline dry run estimated 0-shot $0.1211, 1-shot $0.5086, 3-shot $1.2272.
