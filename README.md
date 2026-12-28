@@ -16,7 +16,7 @@
 
 # MIT Maneuver Detection
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/hsmahon/mit-maneuver-detection)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/hsmahon/mit-maneuver-detection)
 
 Finds, names and grades flight maneuvers in trajectory data, for the [MIT Maneuver ID challenge](https://maneuver-id.mit.edu) ([paper](https://arxiv.org/abs/2108.11503)).
 
